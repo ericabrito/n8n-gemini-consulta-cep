@@ -1,0 +1,254 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "1. When chat message received",
+        "height": 208,
+        "width": 272
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        -112
+      ],
+      "id": "8e1a7de7-08b6-4c3d-86e3-2bc0a4d7192f",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -208,
+        -48
+      ],
+      "id": "d9bed903-916c-4d10-9b8b-199d7f6eb2b6",
+      "name": "When chat message received",
+      "webhookId": "1ada3b24-c365-4be2-a355-fa87aba1f971"
+    },
+    {
+      "parameters": {
+        "content": "2.Agent IA:\nSimulação de Fretes juntamente com calculo, baseado na API Via Cep",
+        "height": 208,
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        80,
+        -112
+      ],
+      "id": "a9f581b7-8f30-4a4e-b1df-ef4e9a2c0556",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "System message \nVocê é um assistente virtual prestativo e objetivo. Você possui acesso a Skills(ferramentas) chamadas consulta_cep e calcular_desconto para consultar  endereços por CEP e calcular descontos. Sempre utilize suas Skills quando o usuário solicitar essas informações, nunca tente adivinhar endereços ou fazer cálculos de cabeça. Responda obrigatoriamente em português do Brasil."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        176,
+        -48
+      ],
+      "id": "0846aaab-2cec-47d5-9a83-370b5a8b9e89",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -128,
+        224
+      ],
+      "id": "ae3dd995-3946-4e3a-9100-a58399b35295",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        192,
+        224
+      ],
+      "id": "9f0e8eb7-eceb-47f5-a117-e37145483f43",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "toolDescription": "description consultar_cep\nUse esta skill para consultar o endereço completo (logradouro (rua, avenida, travessa), bairro, cidade, e estado) a apartir de um cep brasileiro. Envie APENAS os 8 digítos númericos do CEP.",
+        "url": "=https://viacep.com.br/ws/{{ $fromAI('URL', ``, 'string') }}/json/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        496,
+        240
+      ],
+      "id": "744c1838-a78d-4fcf-9886-992029c3a782",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "content": "5.Skil consulta_cep: Request Get cep, responde com logradouro,bairro.cidade e UF.",
+        "height": 176,
+        "width": 288
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        384,
+        176
+      ],
+      "id": "03246881-e94e-49a6-82e8-5fbb19847f38",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "3.LLM: Gemini 3.1 Flash lite",
+        "height": 176,
+        "width": 272
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        176
+      ],
+      "id": "73944f15-d494-4c58-a5f9-413d6c1759f1",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "4.Memória Simples: \n5 interações",
+        "height": 176,
+        "width": 256
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        96,
+        176
+      ],
+      "id": "14144571-51ef-46a4-bd16-95770e7a9b61",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "description": "calcular_desconto\ndescription\nUse esta Skill para realizar cálculos de valor final de um envio/produto após aplicar o percentual de desconto. A entrada deve ser um JSON no formato { \"valor\":100, \"percentual\":10}.",
+        "jsCode": "try {\n  const data = typeof query === 'string' ? JSON.parse(query) : query;\n  const valor = Number(data.valor);\n  const percentual = Number(data.percentual);\n\n  if (isNaN(valor) || isNaN(percentual)){\n    return 'Erro: Informe valores númericos válidos para valor e percentual.';\n  }\n\n  const valorDesconto = (valor * percentual) /100;\n  const valorFinal = valor - valorDesconto;\n\n  return JSON.stringify({\n    valor_original : valor.toFixed(2),\n    percentual_desconto : percentual + '%',\n    valor_desconto : valorDesconto.toFixed(2),\n    valor_final: valorFinal.toFixed(2)\n});\n} catch (error) {\n  return 'Erro ao processar cálculo. Certifique-se de enviar um arquivo JSON válido com valor e percentual.';\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        224
+      ],
+      "id": "eed49713-e352-4e4e-bba7-f35951520f7a",
+      "name": "Code Tool"
+    },
+    {
+      "parameters": {
+        "content": "6."
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        192
+      ],
+      "id": "d4f47be3-54a7-41b2-aa48-6ea3d5233e76",
+      "name": "Sticky Note5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fad1d63d-9a64-49b4-b44a-2f74f9b3a5dc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3c90b1b93cb29b113701490b570a3251430982a1a07f6e7749b34bee34cd9194"
+  },
+  "nodeGroups": [],
+  "id": "0Pvr7xQqzjqPYs0b",
+  "tags": []
+}
